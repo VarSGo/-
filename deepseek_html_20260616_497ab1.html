@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Исследование привлечения насекомых светом</title>
+    <!-- Bootstrap + Chart.js -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body { padding-top: 20px; background: #f8f9fa; }
+        .card { margin-bottom: 25px; }
+        .table-responsive { max-height: 500px; overflow-y: auto; }
+        .delete-btn { cursor: pointer; color: #dc3545; margin-left: 8px; }
+        .edit-btn { cursor: pointer; color: #0d6efd; }
+        .chart-container { position: relative; height: 400px; width: 100%; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 class="text-center mb-4">🦋 Зависимость привлечения ночных насекомых от спектра света</h1>
+    <p class="text-center text-muted">Экспериментальные данные – локальное сохранение в браузере</p>
+
+    <!-- ===== ОПИСАНИЕ ПРОЕКТА ===== -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Описание проекта</h5>
+            <p>Я исследую зависимость привлечения ночных насекомых от спектрального состава света (то есть какого он цвета). В своём эксперименте я использовала 5 различных источников: белый, жёлтый, красный, зелёный, синий. Полученные данные я применю для выявления наименее вредного источника света (освещение парков в городе и дачных посёлков).</p>
+            <hr>
+            <p><strong>Методика:</strong> На открытом воздухе устанавливается белый экран, поочерёдно включаются источники разного спектра, ведётся подсчёт насекомых, севших на экран, через 5, 15 и 30 минут. Эксперимент проводился в течение 4-х дней для полноты данных.</p>
+            <p><strong>Экологическая значимость:</strong> снижение светового загрязнения и сохранение ночных насекомых за счёт перехода на красные или тёплые источники света.</p>
+            <hr>
+            <p><small>Все данные сохраняются в вашем браузере. Вы можете экспортировать их в CSV.</small></p>
+            <button class="btn btn-outline-danger btn-sm" onclick="clearAllData()">🗑️ Очистить все данные</button>
+        </div>
+    </div>
+
+    <!-- ===== ФОРМА ДОБАВЛЕНИЯ ===== -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">➕ Добавить запись</h5>
+            <form id="addForm">
+                <div class="row g-3">
+                    <div class="col-md-2">
+                        <label for="date" class="form-label">Дата</label>
+                        <input type="date" class="form-control" id="date" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="color" class="form-label">Цвет света</label>
+                        <select class="form-select" id="color" required>
+                            <option value="синий">Синий</option>
+                            <option value="зелёный">Зелёный</option>
+                            <option value="жёлтый">Жёлтый</option>
+                            <option value="красный">Красный</option>
+                            <option value="белый">Белый</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="time5" class="form-label">5 мин</label>
+                        <input type="number" class="form-control" id="time5" placeholder="кол-во" min="0" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="time15" class="form-label">15 мин</label>
+                        <input type="number" class="form-control" id="time15" placeholder="кол-во" min="0" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="time30" class="form-label">30 мин</label>
+                        <input type="number" class="form-control" id="time30" placeholder="кол-во" min="0" required>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Сохранить</button>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-4">
+                        <label for="weather" class="form-label">Погода (температура, влажность)</label>
+                        <input type="text" class="form-control" id="weather" placeholder="например, +22°C, 60%">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="notes" class="form-label">Примечания (доминирующие отряды и т.п.)</label>
+                        <input type="text" class="form-control" id="notes" placeholder="например, много мотыльков">
+                    </div>
+                </div>
+            </form>
+            <div id="addMessage" class="mt-2"></div>
+        </div>
+    </div>
+
+    <!-- ===== ТАБЛИЦА ===== -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">📊 Все записи</h5>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Цвет</th>
+                            <th>5 мин</th>
+                            <th>15 мин</th>
+                            <th>30 мин</th>
+                            <th>Погода</th>
+                            <th>Примечания</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- заполняется из localStorage -->
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" onclick="exportCSV()">📥 Экспорт CSV</button>
+        </div>
+    </div>
+
+    <!-- ===== ГРАФИК ===== -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">📈 Среднее количество особей по цветам и времени</h5>
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+            <p class="mt-2"><small>Рассчитывается среднее арифметическое по всем записям для каждого цвета на каждый временной интервал.</small></p>
+        </div>
+    </div>
+
+    <footer class="text-center text-muted mt-4 mb-3">
+        <small>Данные хранятся локально. При смене браузера или очистке кэша они будут потеряны.</small>
+    </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ===== РАБОТА С LOCALSTORAGE =====
+    const STORAGE_KEY = 'insectData';
+    let data = [];
+
+    function loadData() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            try { data = JSON.parse(stored); } catch(e) { data = []; }
+        } else {
+            // демо-данные для наглядности
+            data = [
+                { id: Date.now()+1, date: '2026-06-10', color: 'синий', t5: 45, t15: 78, t30: 112, weather: '+20°C, 70%', notes: 'много мотыльков' },
+                { id: Date.now()+2, date: '2026-06-10', color: 'красный', t5: 3, t15: 5, t30: 7, weather: '+20°C, 70%', notes: 'почти нет' },
+                { id: Date.now()+3, date: '2026-06-11', color: 'зелёный', t5: 22, t15: 35, t30: 48, weather: '+18°C, 65%', notes: '' },
+            ];
+            saveData();
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        renderTable();
+        updateChart();
+    }
+
+    function generateId() { return Date.now() + Math.random(); }
+
+    // ===== ДОБАВЛЕНИЕ ЗАПИСИ =====
+    document.getElementById('addForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const date = document.getElementById('date').value;
+        const color = document.getElementById('color').value;
+        const t5 = parseInt(document.getElementById('time5').value);
+        const t15 = parseInt(document.getElementById('time15').value);
+        const t30 = parseInt(document.getElementById('time30').value);
+        const weather = document.getElementById('weather').value || '';
+        const notes = document.getElementById('notes').value || '';
+
+        if (!date || isNaN(t5) || isNaN(t15) || isNaN(t30)) {
+            document.getElementById('addMessage').innerHTML = '<div class="alert alert-danger">Заполните все обязательные поля.</div>';
+            return;
+        }
+
+        const newRecord = { id: generateId(), date, color, t5, t15, t30, weather, notes };
+        data.push(newRecord);
+        saveData();
+        document.getElementById('addForm').reset();
+        document.getElementById('addMessage').innerHTML = '<div class="alert alert-success">Запись добавлена!</div>';
+        // прокрутить к таблице
+        document.querySelector('.card:nth-of-type(3)').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // ===== ОТРИСОВКА ТАБЛИЦЫ =====
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">Нет записей</td></tr>';
+            return;
+        }
+        data.forEach((rec, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${rec.date}</td>
+                <td>${rec.color}</td>
+                <td>${rec.t5}</td>
+                <td>${rec.t15}</td>
+                <td>${rec.t30}</td>
+                <td>${rec.weather || ''}</td>
+                <td>${rec.notes || ''}</td>
+                <td>
+                    <span class="edit-btn" onclick="editRecord(${index})" title="Редактировать">✏️</span>
+                    <span class="delete-btn" onclick="deleteRecord(${index})" title="Удалить">🗑️</span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function deleteRecord(index) {
+        if (confirm('Удалить запись?')) {
+            data.splice(index, 1);
+            saveData();
+        }
+    }
+
+    function editRecord(index) {
+        const rec = data[index];
+        document.getElementById('date').value = rec.date;
+        document.getElementById('color').value = rec.color;
+        document.getElementById('time5').value = rec.t5;
+        document.getElementById('time15').value = rec.t15;
+        document.getElementById('time30').value = rec.t30;
+        document.getElementById('weather').value = rec.weather || '';
+        document.getElementById('notes').value = rec.notes || '';
+        data.splice(index, 1);
+        saveData();
+        document.getElementById('addMessage').innerHTML = '<div class="alert alert-info">Редактируйте запись и сохраните заново.</div>';
+        document.querySelector('.card:nth-of-type(2)').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ===== ГРАФИК =====
+    let chartInstance = null;
+
+    function updateChart() {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+
+        if (data.length === 0) {
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            return;
+        }
+
+        const colors = ['синий', 'зелёный', 'жёлтый', 'красный', 'белый'];
+        const timePoints = ['5 мин', '15 мин', '30 мин'];
+        const datasets = [];
+
+        colors.forEach(color => {
+            const records = data.filter(r => r.color === color);
+            if (records.length === 0) return;
+            const avg5 = records.reduce((s, r) => s + r.t5, 0) / records.length;
+            const avg15 = records.reduce((s, r) => s + r.t15, 0) / records.length;
+            const avg30 = records.reduce((s, r) => s + r.t30, 0) / records.length;
+            datasets.push({
+                label: color,
+                data: [avg5, avg15, avg30],
+                backgroundColor: color === 'синий' ? '#007bff' :
+                                 color === 'зелёный' ? '#28a745' :
+                                 color === 'жёлтый' ? '#ffc107' :
+                                 color === 'красный' ? '#dc3545' : '#6c757d',
+                borderColor: '#333',
+                borderWidth: 1
+            });
+        });
+
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: timePoints,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    title: { display: true, text: 'Среднее количество особей за 5, 15, 30 минут' }
+                },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'Среднее число особей' } }
+                }
+            }
+        });
+    }
+
+    // ===== ЭКСПОРТ CSV =====
+    function exportCSV() {
+        if (data.length === 0) { alert('Нет данных для экспорта'); return; }
+        let csv = 'Дата,Цвет,5мин,15мин,30мин,Погода,Примечания\n';
+        data.forEach(r => {
+            csv += `${r.date},${r.color},${r.t5},${r.t15},${r.t30},${r.weather || ''},${r.notes || ''}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'insect_data.csv';
+        link.click();
+    }
+
+    // ===== ОЧИСТКА ВСЕХ ДАННЫХ =====
+    function clearAllData() {
+        if (confirm('Удалить все данные? Отмена необратима.')) {
+            data = [];
+            saveData();
+        }
+    }
+
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    loadData();
+</script>
+</body>
+</html>
